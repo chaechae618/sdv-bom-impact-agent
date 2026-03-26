@@ -1,0 +1,27 @@
+{
+  "ECU_CoolingCtrl": {
+    "description": "배터리 냉각 제어 ECU",
+    "connected_hw": [
+      {
+        "part_id": "HW-001",
+        "name": "Temperature_Sensor_NTC",
+        "spec": "측정범위 0~100도, uint8 인터페이스",
+        "risk": "포트 타입 변경 시 교체 필요"
+      },
+      {
+        "part_id": "HW-002",
+        "name": "Cooling_Fan_Module",
+        "spec": "PWM 제어, 냉각 효율 의존",
+        "risk": "냉각 알고리즘 변경 시 재검증 필요"
+      },
+      {
+        "part_id": "HW-003",
+        "name": "Battery_Thermal_Plate",
+        "spec": "알루미늄 소재, 열전도율 기준값 있음",
+        "risk": "소재 변경 시 열관리 재시뮬레이션 필요"
+      }
+    ],
+    "upstream": "Battery_Management_System",
+    "downstream": "Vehicle_Thermal_Network"
+  }
+}
