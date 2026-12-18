@@ -1,0 +1,10 @@
+id   raw  chg  kinds  p.rec   fp  c.rec c.prec  parts
+S1    31    6   True   1.00    0   1.00   1.00  HW-001   real change: uint8 0~100 -> float32, renamed
+S2    10    2   True    n/a    0   1.00   1.00  -   rename port and interface only
+S3     2    1   True   1.00    0   1.00   1.00  HW-001   range 0~100 -> 0~150 only
+S4    12    2   True   1.00    0   1.00   1.00  HW-001   uint8 -> uint16 only
+S5   219    0   True    n/a    0    n/a    n/a  -   reformatted file, no semantic change
+S6     2    1   True    n/a    0   1.00   1.00  -   new SensorFault element on the interface
+S7    31    6   True   0.00    0   0.80   1.00  -   S1 with a reworded BOM specification
+
+written to results_rules.json

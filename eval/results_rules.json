@@ -1,0 +1,106 @@
+[
+  {
+    "id": "S1",
+    "name": "real change: uint8 0~100 -> float32, renamed",
+    "raw_diff_lines": 31,
+    "structured_changes": 6,
+    "kinds_exact": true,
+    "rules": {
+      "part_recall": 1.0,
+      "false_positive_parts": [],
+      "cat_recall": 1.0,
+      "cat_precision": 1.0
+    },
+    "rule_parts": [
+      "HW-001"
+    ]
+  },
+  {
+    "id": "S2",
+    "name": "rename port and interface only",
+    "raw_diff_lines": 10,
+    "structured_changes": 2,
+    "kinds_exact": true,
+    "rules": {
+      "part_recall": null,
+      "false_positive_parts": [],
+      "cat_recall": 1.0,
+      "cat_precision": 1.0
+    },
+    "rule_parts": []
+  },
+  {
+    "id": "S3",
+    "name": "range 0~100 -> 0~150 only",
+    "raw_diff_lines": 2,
+    "structured_changes": 1,
+    "kinds_exact": true,
+    "rules": {
+      "part_recall": 1.0,
+      "false_positive_parts": [],
+      "cat_recall": 1.0,
+      "cat_precision": 1.0
+    },
+    "rule_parts": [
+      "HW-001"
+    ]
+  },
+  {
+    "id": "S4",
+    "name": "uint8 -> uint16 only",
+    "raw_diff_lines": 12,
+    "structured_changes": 2,
+    "kinds_exact": true,
+    "rules": {
+      "part_recall": 1.0,
+      "false_positive_parts": [],
+      "cat_recall": 1.0,
+      "cat_precision": 1.0
+    },
+    "rule_parts": [
+      "HW-001"
+    ]
+  },
+  {
+    "id": "S5",
+    "name": "reformatted file, no semantic change",
+    "raw_diff_lines": 219,
+    "structured_changes": 0,
+    "kinds_exact": true,
+    "rules": {
+      "part_recall": null,
+      "false_positive_parts": [],
+      "cat_recall": null,
+      "cat_precision": null
+    },
+    "rule_parts": []
+  },
+  {
+    "id": "S6",
+    "name": "new SensorFault element on the interface",
+    "raw_diff_lines": 2,
+    "structured_changes": 1,
+    "kinds_exact": true,
+    "rules": {
+      "part_recall": null,
+      "false_positive_parts": [],
+      "cat_recall": 1.0,
+      "cat_precision": 1.0
+    },
+    "rule_parts": []
+  },
+  {
+    "id": "S7",
+    "name": "S1 with a reworded BOM specification",
+    "raw_diff_lines": 31,
+    "structured_changes": 6,
+    "kinds_exact": true,
+    "rules": {
+      "part_recall": 0.0,
+      "false_positive_parts": [],
+      "cat_recall": 0.8,
+      "cat_precision": 1.0
+    },
+    "rule_parts": []
+  }
+]
