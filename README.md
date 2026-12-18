@@ -1,9 +1,18 @@
-SDV BOM Impact Agent
-====================
+<div align="center">
 
-An agent that tells a vehicle software team which hardware a change will break, before the pull request is merged. When a PR touches an AUTOSAR `.arxml` file, a GitHub webhook starts the agent. It extracts what actually changed at signal level (port, interface, data type, bit width, encoding, value range). A deterministic rule floor and Upstage Solar then reason over the ECU's bill of materials, and the result goes to Slack: affected parts, why, and what to do.
+# 🚗 SDV BOM Impact Agent
 
-On the reference change (a temperature signal moved from `uint8`, 0 to 100, to `float32`, with the port and interface renamed), a plain diff shows 31 changed lines. The agent reduces them to **6 signal-level changes** and flags the **NTC temperature sensor** plus four software areas (interface contract, communication stack, buffers, validation). The original PoC delivered this to Slack about **30 seconds** after the PR was opened.
+### Tells a vehicle software team which hardware a change will break, before the pull request is merged
+
+<img src="https://img.shields.io/badge/AUTOSAR-ARXML-0F766E?style=for-the-badge" alt="AUTOSAR ARXML"> <img src="https://img.shields.io/badge/Upstage-Solar%20Pro-7C3AED?style=for-the-badge" alt="Upstage Solar Pro"> <img src="https://img.shields.io/badge/GitHub-webhook-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub webhook"> <img src="https://img.shields.io/badge/Slack-alerts-4A154B?style=for-the-badge&logo=slack&logoColor=white" alt="Slack alerts">
+
+[Journey](docs/JOURNEY.md)
+
+</div>
+
+| 🎯 Problem | 🛠️ What I built | 📈 Result |
+|:--|:--|:--|
+| One ECU software change ripples into interfaces, the comms stack and physical sensors, and today someone traces it by hand | A webhook agent that diffs ARXML at signal level, applies a rule floor, asks Solar for impact over the BOM, guards against invented parts and posts to Slack | A **31-line** diff becomes **6 signal-level changes**<br>Flags the **NTC temperature sensor** plus 4 software areas<br>Re-indented file: **0** false changes |
 
 | | |
 | --- | --- |
@@ -12,15 +21,50 @@ On the reference change (a temperature signal moved from `uint8`, 0 to 100, to `
 | Stack | Python, FastAPI, Upstage Solar Pro, GitHub webhooks and REST API, Slack incoming webhooks; the first PoC ran on n8n |
 | Status | The PoC was an n8n workflow. This repository rebuilds the same pipeline in code (`sdv_agent/`), with tests and an evaluation, on the original data in `data/` |
 
-Why this project
-----------------
+## 💡 Why this exists
 
-In a software-defined vehicle one ECU software change can ripple outward. Change the type of a port and the interface contract changes for every consumer, the PDU and signal mapping in the communication stack changes, buffers change size, plausibility checks change, and the sensor on the other end may no longer fit. Today a developer traces this by hand: open the PR, open the ARXML, look up the BOM, ask the hardware team. It is repetitive, and the one dependency nobody remembers is the one that reaches a test bench weeks later.
+> 🔧 *Someone changes a temperature signal from `uint8` to `float32` and renames its port. The diff looks harmless. Three weeks later, a sensor on the other end no longer fits.*
 
-The hypothesis was that **change detection, context extraction, impact reasoning and delivery could be chained into one agent workflow** that runs inside the developer's normal flow, with no one having to ask it.
+In a software-defined vehicle, one change to an ECU's software description can ripple outward: the interface contract for every consumer, the PDU and signal mapping in the communication stack, buffer sizes, plausibility checks, and the hardware that produces the signal.
 
-Design decisions
-----------------
+Today a developer traces this by hand: open the PR, open the ARXML, look up the bill of materials, ask the hardware team. The one dependency nobody remembers is the one that breaks.
+
+**The hypothesis:** change detection, context extraction, impact reasoning and delivery can be chained into one agent that runs inside the developer's normal flow, without anyone having to ask it.
+
+## 🏗️ Architecture
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Dev as 👩‍💻 Developer
+    participant GH as 🐙 GitHub
+    participant API as ⚡ FastAPI webhook
+    participant AG as 🧠 Impact agent
+    participant LLM as ✨ Solar Pro
+    participant SL as 💬 Slack
+    Dev->>GH: open PR touching .arxml
+    GH->>API: webhook (signed)
+    API-->>GH: 202 accepted, work in background
+    API->>AG: base and head ARXML
+    AG->>AG: parse down to bits, encoding, range
+    AG->>AG: signal-level diff, renames kept linked
+    AG->>AG: rule floor over the BOM
+    AG->>LLM: changes plus BOM context
+    LLM-->>AG: impact reasoning
+    AG->>AG: grounding guard, drop invented parts
+    AG->>SL: affected hardware and software areas
+```
+
+| Module | Job |
+| --- | --- |
+| `sdv_agent/arxml.py` | Resolve each port to the signal it carries, down to bit width, encoding and limits |
+| `sdv_agent/diff.py` | Compare two models signal by signal: port and interface renames, type, bit width, encoding, range, added and removed signals |
+| `sdv_agent/rules.py` | Fixed change-to-artefact rules and literal BOM matching |
+| `sdv_agent/llm.py` | Prompt, Solar call, JSON parsing, grounding guard |
+| `sdv_agent/pipeline.py` | One report from rules and LLM; rule-only findings kept |
+| `sdv_agent/server.py`, `github.py`, `slack.py` | Webhook, GitHub file access, Slack Block Kit message |
+
+## 🧭 Design decisions
 
 | Decision | Alternative we rejected | Why |
 | --- | --- | --- |
@@ -34,35 +78,7 @@ Design decisions
 
 The reasoning behind each step is in [docs/JOURNEY.md](docs/JOURNEY.md).
 
-How it works
-------------
-
-```mermaid
-flowchart LR
-    PR[GitHub pull request] -->|webhook| W[FastAPI endpoint<br/>signature check, 202]
-    W --> F[Changed .arxml files<br/>base and head]
-    F --> P[Parse: component, port,<br/>interface, element, type,<br/>bits, encoding, range]
-    P --> D[Structured diff<br/>6 change kinds]
-    D --> R[Rule floor]
-    D --> L[Solar: impact reasoning<br/>over the ECU's BOM]
-    B[(bom_structure.json)] --> R
-    B --> L
-    R --> M[Merge, grounding guard]
-    L --> M
-    M --> S[Slack message]
-```
-
-| Module | Job |
-| --- | --- |
-| `sdv_agent/arxml.py` | Resolve each port to the signal it carries, down to bit width, encoding and limits |
-| `sdv_agent/diff.py` | Compare two models signal by signal: port and interface renames, type, bit width, encoding, range, added and removed signals |
-| `sdv_agent/rules.py` | Fixed change-to-artefact rules and literal BOM matching |
-| `sdv_agent/llm.py` | Prompt, Solar call, JSON parsing, grounding guard |
-| `sdv_agent/pipeline.py` | One report from rules and LLM; rule-only findings kept |
-| `sdv_agent/server.py`, `github.py`, `slack.py` | Webhook, GitHub file access, Slack Block Kit message |
-
-Installation and usage
-----------------------
+## 🚀 Quick start
 
     pip install -r requirements.txt
 
@@ -84,8 +100,10 @@ Tests and evaluation:
     python eval/run_eval.py          # parser and rules
     python eval/run_eval.py --llm    # also Solar
 
-Evaluation
-----------
+## 📊 Evaluation
+
+> [!IMPORTANT]
+> On the reference change, a plain diff shows **31 lines**. The agent reduces them to **6 signal-level changes** and names the **NTC temperature sensor** before merge.
 
 ### What the original PoC showed
 
@@ -120,8 +138,7 @@ The LLM run (`--llm`) uses the same scenarios and scoring. Its results are not i
 - The BOM is a hand-written JSON file. Real BOMs live in PLM systems with many more parts and indirect links.
 - The generator intended the new range to be -40 to 200 C, but the ARXML it produced has open limits (`-INF` to `INF`). The parser reports what the file says, which is what a reviewer should see.
 
-What came next
---------------
+## 🔭 What came next
 
 The PoC was presented as an individual project in the Upstage AI Ambassador programme. Building it showed that the model was the smallest part: the hard decisions were when to run, what context to give and how to connect the result to the next tool. That framing carried into later agent work, where the same split between deterministic checks and LLM reasoning reappears (see [gongsiri](https://github.com/chaechae618/gongsiri) and [SeoulFit](https://github.com/chaechae618/seoulfit)).
 
@@ -133,8 +150,7 @@ Roadmap:
 4. Post the result as a PR review comment with a checklist, in addition to Slack, so it stays next to the code.
 5. Build a set of real past changes with known downstream fixes, and measure recall against what engineers actually had to change.
 
-Repository layout
------------------
+## 🗂️ Repository layout
 
 | Path | Contents |
 | --- | --- |
@@ -145,7 +161,6 @@ Repository layout
 | `tests/` | Unit and webhook tests |
 | `docs/JOURNEY.md` | Decision log |
 
-What I learned
---------------
+## 🧠 What I learned
 
 The value of an automation agent is mostly decided outside the model: what triggers it, what it is allowed to see, and where its answer lands. Giving Solar six typed changes instead of 31 diff lines made its job a reasoning task instead of a parsing task. The evaluation also made the division of labour concrete: rules are exact and blind to paraphrase, the model sees through paraphrase and can be wrong, so the report needs both.
