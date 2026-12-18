@@ -21,6 +21,12 @@
 | Stack | Python, FastAPI, Upstage Solar Pro, GitHub webhooks and REST API, Slack incoming webhooks; the first PoC ran on n8n |
 | Status | The PoC was an n8n workflow. This repository rebuilds the same pipeline in code (`sdv_agent/`), with tests and an evaluation, on the original data in `data/` |
 
+## 📌 Overview
+
+An agent that tells a vehicle software team which hardware a change will break, before the pull request is merged. When a PR touches an AUTOSAR `.arxml` file, a GitHub webhook starts the agent. It extracts what actually changed at signal level (port, interface, data type, bit width, encoding, value range). A deterministic rule floor and Upstage Solar then reason over the ECU's bill of materials, and the result goes to Slack: affected parts, why, and what to do.
+
+On the reference change (a temperature signal moved from `uint8`, 0 to 100, to `float32`, with the port and interface renamed), a plain diff shows 31 changed lines. The agent reduces them to **6 signal-level changes** and flags the **NTC temperature sensor** plus four software areas (interface contract, communication stack, buffers, validation). The original PoC delivered this to Slack about **30 seconds** after the PR was opened.
+
 ## 💡 Why this exists
 
 > 🔧 *Someone changes a temperature signal from `uint8` to `float32` and renames its port. The diff looks harmless. Three weeks later, a sensor on the other end no longer fits.*
