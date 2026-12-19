@@ -16,7 +16,7 @@
 
 | | |
 | --- | --- |
-| Context | Upstage AI Ambassador, 2nd cohort, individual project, September to December 2025 |
+| Context | Upstage AI Ambassador, 2nd cohort, individual project, March to May 2026 |
 | My role | Everything: problem definition, AUTOSAR context design, LLM reasoning, workflow and tool integration |
 | Stack | Python, FastAPI, Upstage Solar Pro, GitHub webhooks and REST API, Slack incoming webhooks; the first PoC ran on n8n |
 | Status | The PoC was an n8n workflow. This repository rebuilds the same pipeline in code (`sdv_agent/`), with tests and an evaluation, on the original data in `data/` |
